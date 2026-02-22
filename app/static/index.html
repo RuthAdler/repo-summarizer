@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Repo Lens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #111118;
+      --border: #1e1e2e;
+      --accent: #7cffc4;
+      --accent2: #ff6b6b;
+      --text: #e8e8f0;
+      --muted: #555570;
+      --card: #13131d;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Grid background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(124, 255, 196, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124, 255, 196, 0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 60px 24px 80px;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 56px;
+      animation: fadeDown 0.6s ease both;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      padding: 4px 10px;
+      margin-bottom: 20px;
+      opacity: 0.8;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(36px, 6vw, 64px);
+      font-weight: 800;
+      line-height: 1.0;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      margin-bottom: 16px;
+    }
+
+    h1 span {
+      color: var(--accent);
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 460px;
+    }
+
+    /* Input form */
+    .form-wrap {
+      animation: fadeUp 0.6s 0.1s ease both;
+      margin-bottom: 48px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      transition: border-color 0.2s;
+    }
+
+    .input-row:focus-within {
+      border-color: var(--accent);
+    }
+
+    .input-prefix {
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 16px 18px;
+      font-family: 'DM Mono', monospace;
+      font-size: 13px;
+      color: var(--text);
+    }
+
+    input[type="text"]::placeholder {
+      color: var(--muted);
+    }
+
+    button {
+      background: var(--accent);
+      color: #0a0a0f;
+      border: none;
+      padding: 0 28px;
+      font-family: 'Syne', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.85; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* Loading */
+    .loading {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      margin-top: 20px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .loading.visible { display: flex; }
+
+    .dots span {
+      display: inline-block;
+      width: 5px; height: 5px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    .dots span:nth-child(2) { animation-delay: 0.2s; }
+    .dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    /* Error */
+    .error-box {
+      display: none;
+      border: 1px solid var(--accent2);
+      background: rgba(255, 107, 107, 0.05);
+      padding: 14px 18px;
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--accent2);
+    }
+    .error-box.visible { display: block; }
+
+    /* Results */
+    .results {
+      display: none;
+      animation: fadeUp 0.5s ease both;
+    }
+    .results.visible { display: block; }
+
+    .results-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .repo-name {
+      font-family: 'Syne', sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .results-meta {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 24px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 2px; height: 100%;
+      background: var(--accent);
+    }
+
+    .card-label {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 12px;
+      opacity: 0.7;
+    }
+
+    .card-content {
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--text);
+    }
+
+    /* Tech tags */
+    .tech-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .tech-tag {
+      font-size: 11px;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface);
+      letter-spacing: 0.05em;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .tech-tag:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    @keyframes fadeDown {
+      from { opacity: 0; transform: translateY(-16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">// AI-powered</div>
+      <h1>Repo<span>Lens</span></h1>
+      <p class="subtitle">Drop a GitHub URL. Get a human-readable breakdown of what the project does, its tech stack, and how it's structured.</p>
+    </header>
+
+    <div class="form-wrap">
+      <div class="input-row">
+        <div class="input-prefix">github.com/</div>
+        <input
+          type="text"
+          id="urlInput"
+          placeholder="owner/repository"
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="analyzeBtn" onclick="analyze()">Analyze →</button>
+      </div>
+
+      <div class="loading" id="loading">
+        <div class="dots">
+          <span></span><span></span><span></span>
+        </div>
+        <span id="loadingText">Fetching repository...</span>
+      </div>
+
+      <div class="error-box" id="errorBox"></div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="results-header">
+        <div class="repo-name" id="repoName"></div>
+        <div class="results-meta" id="resultsMeta"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">// Summary</div>
+        <div class="card-content" id="summary"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">// Technologies</div>
+        <div class="tech-grid" id="technologies"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-label">// Structure</div>
+        <div class="card-content" id="structure"></div>
+      </div>
+    </div>
+
+    <footer>
+      <span>RepoLens — powered by Nebius Token Factory</span>
+      <span id="footerTime"></span>
+    </footer>
+  </div>
+
+  <script>
+    const input = document.getElementById('urlInput');
+
+    // Allow pressing Enter
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') analyze();
+    });
+
+    // If user types just owner/repo, handle it
+    function normalizeUrl(val) {
+      val = val.trim();
+      if (val.startsWith('https://')) return val;
+      if (val.startsWith('github.com/')) return 'https://' + val;
+      return 'https://github.com/' + val;
+    }
+
+    async function analyze() {
+      const raw = input.value.trim();
+      if (!raw) return;
+
+      const url = normalizeUrl(raw);
+      const btn = document.getElementById('analyzeBtn');
+      const loading = document.getElementById('loading');
+      const loadingText = document.getElementById('loadingText');
+      const errorBox = document.getElementById('errorBox');
+      const results = document.getElementById('results');
+
+      // Reset
+      errorBox.classList.remove('visible');
+      results.classList.remove('visible');
+      btn.disabled = true;
+      loading.classList.add('visible');
+
+      const steps = [
+        'Fetching repository tree...',
+        'Selecting key files...',
+        'Building context...',
+        'Asking the LLM...',
+        'Almost there...',
+      ];
+      let step = 0;
+      const stepInterval = setInterval(() => {
+        if (step < steps.length) loadingText.textContent = steps[step++];
+      }, 4000);
+
+      const start = Date.now();
+
+      try {
+        const res = await fetch('/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ github_url: url }),
+        });
+
+        const data = await res.json();
+        clearInterval(stepInterval);
+
+        if (!res.ok) {
+          throw new Error(data.detail?.message || data.message || 'Something went wrong');
+        }
+
+        const elapsed = ((Date.now() - start) / 1000).toFixed(1);
+
+        // Extract repo name from URL
+        const parts = url.replace('https://github.com/', '').split('/');
+        document.getElementById('repoName').textContent = parts.slice(0,2).join('/');
+        document.getElementById('resultsMeta').textContent = `analyzed in ${elapsed}s`;
+
+        document.getElementById('summary').textContent = data.summary;
+        document.getElementById('structure').textContent = data.structure;
+
+        const techGrid = document.getElementById('technologies');
+        techGrid.innerHTML = '';
+        data.technologies.forEach(tech => {
+          const tag = document.createElement('div');
+          tag.className = 'tech-tag';
+          tag.textContent = tech;
+          techGrid.appendChild(tag);
+        });
+
+        document.getElementById('footerTime').textContent = new Date().toLocaleTimeString();
+        results.classList.add('visible');
+
+      } catch (err) {
+        clearInterval(stepInterval);
+        errorBox.textContent = '⚠ ' + err.message;
+        errorBox.classList.add('visible');
+      } finally {
+        loading.classList.remove('visible');
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
